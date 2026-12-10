@@ -5664,6 +5664,17 @@ window.exportEstimateXlsx=async function({result,config,object,settings,source})
     for(const values of Object.values(rowsById)){const p=node('p',values.join(' · '));p.className='card-body';d.append(p);}references.body.append(d);
   }
   const top=document.querySelector('.topbar');
+  top.append(btn('Новая смета / Сброс данных',()=>{
+    if(!confirm('Создать новую смету? Текущие реквизиты, позиции, сеть, этапы, расценки и настройки будут сброшены. Сначала сохраните нужную смету кнопкой «Сохранить проект». Скачанные файлы не удаляются.'))return;
+    const emptyObject=Object.fromEntries(Array.from(get('objectForm').elements).filter(x=>x.name).map(x=>[x.name,x.type==='number'?'0':'']));
+    const emptySettings={...formValues(settings),internal:'0',external:'0',vat:'0',rayon:'1',north:'1',months:'0',mountain:'1',specialRegime:'1',night:'1',shortShift:'1'};
+    try{
+      localStorage.setItem(estimateStorageKey,JSON.stringify({version:1,object:emptyObject,settings:emptySettings,rows:[],structurePositions:[]}));
+      localStorage.setItem('smetagtm-excel-planning-v1',JSON.stringify({network:[],workplan:[],program:[],schedule:[],stagesVersion:1,stages:[]}));
+      localStorage.setItem(key,JSON.stringify({config:{...defaults,regionMode:'manual',contract:1,contractEnabled:true,contractUiVersion:1,unifiedInspectionVersion:1},pricing:{},programs:[]}));
+      sessionStorage.removeItem('estimate-collapsed');location.reload();
+    }catch(e){alert('Не удалось создать новую смету: '+e.message);}
+  }));
   top.append(btn('Экспорт в Excel',async()=>{try{await exportEstimateXlsx({result:window.excelResult,config:state.config,object:formValues(get('objectForm')),settings:{...formValues(settings),quarterLabel:settings.elements.quarter.selectedOptions[0]?.textContent},source:displaySource});}catch(e){alert('Не удалось экспортировать смету: '+e.message);}}));
   top.append(btn('Сохранить проект',()=>{
     planning.save();saveEstimate();save();const payload={format:'smetagtm-excel-project',version:1,estimate:JSON.parse(localStorage.getItem(estimateStorageKey)),planning:planning.get(),calculation:state};
